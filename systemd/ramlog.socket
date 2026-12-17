@@ -1,0 +1,11 @@
+[Unit]
+Description=ramlog Docker log driver socket
+
+[Socket]
+ListenStream=/run/docker/plugins/ramlog.sock
+FileDescriptorName=sock
+SocketMode=0600
+Service=ramlog.service
+
+[Install]
+WantedBy=sockets.target

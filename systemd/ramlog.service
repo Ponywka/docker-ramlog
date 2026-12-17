@@ -1,0 +1,28 @@
+[Unit]
+Description=ramlog Docker log driver (logs kept in RAM)
+Requires=ramlog.socket
+After=ramlog.socket
+Before=docker.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/ramlog
+Environment=BUFFER_SIZE=512m
+Environment=MLOCK=lazy
+Restart=always
+RestartSec=1
+
+# The log buffer and the daemon's pipes are parked in systemd and handed back after
+# a restart. They are dropped on `systemctl stop`.
+FileDescriptorStoreMax=8192
+FileDescriptorStorePreserve=restart
+
+LimitMEMLOCK=infinity
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

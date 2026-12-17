@@ -1,0 +1,14 @@
+{
+  "description": "Docker log driver keeping all container logs in one RAM ring buffer",
+  "entrypoint": ["/ramlog"],
+  "interface": {
+    "types": ["docker.logdriver/1.0"],
+    "socket": "ramlog.sock"
+  },
+  "network": {"type": "none"},
+  "linux": {"capabilities": ["CAP_IPC_LOCK"]},
+  "env": [
+    {"name": "BUFFER_SIZE", "description": "Total ring buffer size shared by all containers, e.g. 512m", "value": "256m", "settable": ["value"]},
+    {"name": "MLOCK", "description": "Lock buffer in RAM against swap: lazy, full or off", "value": "lazy", "settable": ["value"]}
+  ]
+}
