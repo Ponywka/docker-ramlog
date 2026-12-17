@@ -98,8 +98,19 @@ Environment variables: in `ramlog.service` for the systemd variant, `docker plug
   `json-file` and `local`. This comes from the daemon, not the driver: its plugin adapter calls
   `time.Unix(0, TimeNano)` without `.UTC()` (`daemon/logger/adapter.go`), and the protocol has no way to change that.
   Some clients (for example the JetBrains Docker plugin) then show the timestamp as part of the message.
-  Workaround: run dockerd with `TZ=UTC`, e.g. a drop-in `/etc/systemd/system/docker.service.d/tz-utc.conf`
-  containing `[Service]` and `Environment=TZ=UTC`, then `systemctl daemon-reload && systemctl restart docker`.
+  Workaround: run dockerd with `TZ=UTC`:
+
+  ```sh
+  sudo mkdir -p /etc/systemd/system/docker.service.d
+  printf '[Service]\nEnvironment=TZ=UTC\n' | sudo tee /etc/systemd/system/docker.service.d/tz-utc.conf
+  sudo systemctl daemon-reload
+  sudo systemctl restart docker
+  ```
+
+  Verify with `docker run -d --name tz --log-driver ramlog alpine echo hi && docker logs -t tz`: the timestamp should end
+  in `Z`. To undo, remove `tz-utc.conf` and repeat the last two commands. This also makes dockerd's own log
+  (`journalctl -u docker`) use UTC; the time zone inside containers is not affected.
+
 - One buffer for everyone: a noisy container can push out the logs of quiet ones. This is intentional.
 - The buffer holds its RAM and the kernel will not reclaim it; keep that in mind when choosing `BUFFER_SIZE`.
 
