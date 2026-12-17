@@ -94,6 +94,12 @@ Environment variables: in `ramlog.service` for the systemd variant, `docker plug
 - With the managed plugin (option 2), restarting the plugin wipes the logs, running containers stop being
   logged and `docker rm -f` hangs for them until the container or dockerd is restarted (verified on Docker 29.10).
 - With `live-restore=true`, restarting dockerd reopens the pipes and no logs are lost.
+- Timestamps shown by `docker logs -t` use the local time zone of dockerd (e.g. `+03:00`) instead of UTC (`Z`) as with
+  `json-file` and `local`. This comes from the daemon, not the driver: its plugin adapter calls
+  `time.Unix(0, TimeNano)` without `.UTC()` (`daemon/logger/adapter.go`), and the protocol has no way to change that.
+  Some clients (for example the JetBrains Docker plugin) then show the timestamp as part of the message.
+  Workaround: run dockerd with `TZ=UTC`, e.g. a drop-in `/etc/systemd/system/docker.service.d/tz-utc.conf`
+  containing `[Service]` and `Environment=TZ=UTC`, then `systemctl daemon-reload && systemctl restart docker`.
 - One buffer for everyone: a noisy container can push out the logs of quiet ones. This is intentional.
 - The buffer holds its RAM and the kernel will not reclaim it; keep that in mind when choosing `BUFFER_SIZE`.
 
